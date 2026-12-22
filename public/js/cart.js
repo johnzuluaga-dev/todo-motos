@@ -1,5 +1,4 @@
 const KEY = 'todomotos-cart-v1';
-const MAX_QTY = 99;
 
 let catalog = new Map(); // id -> producto actual
 let items = load(); // [{ id, qty }]
@@ -11,7 +10,7 @@ function load() {
     if (!Array.isArray(raw)) return [];
     return raw
       .filter((i) => Number.isInteger(i?.id) && Number.isInteger(i?.qty) && i.qty > 0)
-      .map((i) => ({ id: i.id, qty: Math.min(i.qty, MAX_QTY) }));
+      .map((i) => ({ id: i.id, qty: i.qty }));
   } catch {
     return [];
   }
@@ -40,21 +39,20 @@ export const lines = () =>
 
 export const count = () => lines().reduce((sum, l) => sum + l.qty, 0);
 export const qtyOf = (id) => items.find((i) => i.id === id)?.qty ?? 0;
-export { MAX_QTY };
 
 export function add(id, qty = 1) {
   const p = catalog.get(id);
   if (!p || p.agotado) return;
   const line = items.find((i) => i.id === id);
-  if (line) line.qty = Math.min(line.qty + qty, MAX_QTY);
-  else items.push({ id, qty: Math.min(qty, MAX_QTY) });
+  if (line) line.qty += qty;
+  else items.push({ id, qty });
   commit();
 }
 
 export function setQty(id, qty) {
   if (qty <= 0) return remove(id);
   const line = items.find((i) => i.id === id);
-  if (line) line.qty = Math.min(qty, MAX_QTY);
+  if (line) line.qty = qty;
   commit();
 }
 

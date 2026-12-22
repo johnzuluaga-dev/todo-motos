@@ -265,13 +265,13 @@ dialog.dialog[open] { animation: fade 0.2s ease; }
 .stepper button:disabled { opacity: 0.4; cursor: not-allowed; }
 /* El número se puede escribir; 16px evita que el celular haga zoom al tocarlo. */
 .stepper__qty {
-  width: 44px; min-width: 36px; height: 100%; padding: 0; margin: 0;
+  width: calc(var(--digits, 2) * 1ch + 24px); min-width: 36px; height: 100%; padding: 0; margin: 0;
   border: 0; border-radius: 0; background: transparent; color: inherit;
   font: inherit; font-weight: 700; font-size: 16px; text-align: center;
   cursor: text; -moz-appearance: textfield; appearance: textfield;
 }
 .stepper__qty:focus { outline: none; background: var(--surface); box-shadow: inset 0 0 0 2px var(--accent-text); }
-.stepper--sm .stepper__qty { width: 40px; }
+.stepper--sm .stepper__qty { width: calc(var(--digits, 2) * 1ch + 20px); }
 /* En las tarjetas el selector ocupa todo el ancho, igual que el botón "Agregar". */
 .card__actions .stepper { display: flex; width: 100%; height: 44px; }
 .card__actions .stepper button { width: 25%; min-width: 48px; }

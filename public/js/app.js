@@ -151,27 +151,31 @@ const closeButton = (dialog) =>
 function stepper(value, { onMinus, onPlus, onSet, small = false, min = 1, label = 'Cantidad' }) {
   const input = el('input', {
     class: 'stepper__qty', type: 'text', inputmode: 'numeric', pattern: '[0-9]*',
-    autocomplete: 'off', enterkeyhint: 'done', maxlength: String(String(cart.MAX_QTY).length),
+    autocomplete: 'off', enterkeyhint: 'done',
     'aria-label': label, value: String(value),
   });
+  // El campo se ensancha con la cantidad de dígitos (no hay tope de unidades).
+  const fit = () => input.style.setProperty('--digits', String(Math.max(input.value.length, 2)));
+  fit();
   input.addEventListener('focus', () => input.select());
-  input.addEventListener('input', () => { input.value = input.value.replace(/\D/g, ''); });
+  input.addEventListener('input', () => { input.value = input.value.replace(/\D/g, ''); fit(); });
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
-    if (e.key === 'Escape') { input.value = String(value); input.blur(); }
+    if (e.key === 'Escape') { input.value = String(value); fit(); input.blur(); }
   });
   input.addEventListener('change', () => {
-    const n = Number.parseInt(input.value, 10);
-    if (!Number.isFinite(n)) { input.value = String(value); return; }
-    const next = Math.min(Math.max(n, min), cart.MAX_QTY);
+    const n = Number(input.value);
+    if (input.value === '' || !Number.isSafeInteger(n)) { input.value = String(value); fit(); return; }
+    const next = Math.max(n, min);
     input.value = String(next);
+    fit();
     if (next !== value) onSet(next);
   });
 
   return el('div', { class: `stepper${small ? ' stepper--sm' : ''}` },
     el('button', { type: 'button', 'aria-label': 'Quitar uno', disabled: value <= min, onClick: onMinus }, icon('minus')),
     input,
-    el('button', { type: 'button', 'aria-label': 'Agregar uno', disabled: value >= cart.MAX_QTY, onClick: onPlus }, icon('plus'))
+    el('button', { type: 'button', 'aria-label': 'Agregar uno', onClick: onPlus }, icon('plus'))
   );
 }
 
