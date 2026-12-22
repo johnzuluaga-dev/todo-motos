@@ -95,6 +95,7 @@ function cardActions(p) {
     label: `Cantidad de ${p.nombre}`,
     onMinus: () => cart.setQty(p.id, q - 1),
     onPlus: () => cart.setQty(p.id, q + 1),
+    onSet: (n) => cart.setQty(p.id, n),
   })];
 }
 
@@ -150,11 +151,33 @@ function closeOnBackdrop(dialog) {
 const closeButton = (dialog) =>
   el('button', { class: 'dialog__close', type: 'button', 'aria-label': 'Cerrar', onClick: () => dialog.close() }, icon('close'));
 
-/** Selector de cantidad: botón −, el número (no se escribe) y botón +. */
-function stepper(value, { onMinus, onPlus, small = false, min = 1, label = 'Cantidad' }) {
+/**
+ * Selector de cantidad: botón −, el número y botón +.
+ * El número también se puede escribir a mano: se aplica al salir del campo o con Enter.
+ */
+function stepper(value, { onMinus, onPlus, onSet, small = false, min = 1, label = 'Cantidad' }) {
+  const input = el('input', {
+    class: 'stepper__qty', type: 'text', inputmode: 'numeric', pattern: '[0-9]*',
+    autocomplete: 'off', enterkeyhint: 'done', maxlength: String(String(cart.MAX_QTY).length),
+    'aria-label': label, value: String(value),
+  });
+  input.addEventListener('focus', () => input.select());
+  input.addEventListener('input', () => { input.value = input.value.replace(/\D/g, ''); });
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
+    if (e.key === 'Escape') { input.value = String(value); input.blur(); }
+  });
+  input.addEventListener('change', () => {
+    const n = Number.parseInt(input.value, 10);
+    if (!Number.isFinite(n)) { input.value = String(value); return; }
+    const next = Math.min(Math.max(n, min), cart.MAX_QTY);
+    input.value = String(next);
+    if (next !== value) onSet(next);
+  });
+
   return el('div', { class: `stepper${small ? ' stepper--sm' : ''}` },
     el('button', { type: 'button', 'aria-label': 'Quitar uno', disabled: value <= min, onClick: onMinus }, icon('minus')),
-    el('output', { class: 'stepper__qty', 'aria-label': label, 'aria-live': 'polite', text: String(value) }),
+    input,
     el('button', { type: 'button', 'aria-label': 'Agregar uno', disabled: value >= cart.MAX_QTY, onClick: onPlus }, icon('plus'))
   );
 }
@@ -173,6 +196,7 @@ function openProduct(p) {
         label: 'Cantidad a agregar',
         onMinus: () => { qty -= 1; draw(); },
         onPlus: () => { qty += 1; draw(); },
+        onSet: (n) => { qty = n; draw(); },
       }),
       el('button', {
         class: 'btn btn--primary', type: 'button',
@@ -238,6 +262,7 @@ function drawCart() {
               stepper(qty, {
                 small: true, min: 1, label: `Cantidad de ${p.nombre}`,
                 onMinus: () => cart.setQty(p.id, qty - 1), onPlus: () => cart.setQty(p.id, qty + 1),
+                onSet: (n) => cart.setQty(p.id, n),
               }),
               el('span', { class: 'cart-item__sub', text: money(p.precio * qty) })
             ),
